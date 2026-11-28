@@ -70,35 +70,39 @@ need_root() {
 
 # ---------- Project installation directory ----------
 INSTALL_DIR="/root/vps-bot-by-blackgod"
+VENV_DIR="${INSTALL_DIR}/.venv"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 prepare_install_dir() {
-    step "Creating project directory: ${INSTALL_DIR}"
-    install -d -m 750 "$INSTALL_DIR"
-
-    if [ -f "$SCRIPT_DIR/bot.py" ]; then
-        install -m 600 "$SCRIPT_DIR/bot.py" "$INSTALL_DIR/bot.py"
-    elif [ -f "$SCRIPT_DIR/pinggy-ip.py" ]; then
-        install -m 600 "$SCRIPT_DIR/pinggy-ip.py" "$INSTALL_DIR/bot.py"
-        warn "bot.py not found; copied pinggy-ip.py as bot.py."
-    else
-        err "Neither bot.py nor pinggy-ip.py was found next to install.sh."
-        err "Place the bot source file in the same directory and run again."
+    # The Git clone itself must be the final project directory. This avoids
+    # creating a second copy of the bot in a separate folder.
+    if [ "$SCRIPT_DIR" != "$INSTALL_DIR" ]; then
+        err "Run install.sh from ${INSTALL_DIR}."
+        err "Clone the repository directly into that path; see README.md."
+        err "Example: git clone https://github.com/blackgod109111-ship-it/vps-deploy-bot.git ${INSTALL_DIR}"
         exit 1
     fi
 
-    if [ -f "$SCRIPT_DIR/README.md" ] && [ "$SCRIPT_DIR/README.md" != "$INSTALL_DIR/README.md" ]; then
-        install -m 644 "$SCRIPT_DIR/README.md" "$INSTALL_DIR/README.md"
+    step "Using the single project directory: ${INSTALL_DIR}"
+    install -d -m 750 "$INSTALL_DIR"
+
+    if [ ! -f "$INSTALL_DIR/bot.py" ]; then
+        err "bot.py is missing from ${INSTALL_DIR}."
+        exit 1
     fi
-    if [ "$SCRIPT_DIR/install.sh" != "$INSTALL_DIR/install.sh" ]; then
-        install -m 750 "$SCRIPT_DIR/install.sh" "$INSTALL_DIR/install.sh"
+    if [ ! -f "$INSTALL_DIR/README.md" ]; then
+        warn "README.md is not present in the project directory."
+    fi
+    chmod 600 "$INSTALL_DIR/bot.py"
+    [ ! -f "$INSTALL_DIR/install.sh" ] || chmod 750 "$INSTALL_DIR/install.sh"
+
+    # Keep an existing .env intact. It is created/populated by configure_env.
+    if [ -f "$INSTALL_DIR/.env" ]; then
+        chmod 600 "$INSTALL_DIR/.env"
+        step "Existing .env found; existing optional settings will be preserved."
     fi
 
-    if [ -f "$SCRIPT_DIR/.env" ] && [ ! -f "$INSTALL_DIR/.env" ]; then
-        install -m 600 "$SCRIPT_DIR/.env" "$INSTALL_DIR/.env"
-    fi
-
-    step "Project files are staged in ${INSTALL_DIR}."
+    step "All bot files and configuration will remain in ${INSTALL_DIR}."
 }
 
 # ---------- OS selection ----------
@@ -187,18 +191,18 @@ install_python_stack() {
 
     step "Creating isolated Python virtual environment..."
     mkdir -p /root
-    python3 -m venv /root/venv
+    python3 -m venv "$VENV_DIR"
 
     step "Activating virtual environment and installing bot dependencies..."
     # Use the virtual environment instead of installing into system Python;
     # this avoids externally-managed-environment errors on Debian/Ubuntu.
-    source /root/venv/bin/activate
+    source "$VENV_DIR/bin/activate"
     python3 -m pip install --upgrade pip
     python3 -m pip install -U discord.py python-dotenv requests
     deactivate
 
     step "Python dependency check..."
-    /root/venv/bin/python -c \
+    "$VENV_DIR/bin/python" -c \
         "import discord, dotenv, requests; print('All required Python modules imported successfully.')"
 }
 
@@ -209,7 +213,7 @@ deploy_bot() {
         exit 1
     fi
 
-    /root/venv/bin/python -m py_compile "$INSTALL_DIR/bot.py"
+    "$VENV_DIR/bin/python" -m py_compile "$INSTALL_DIR/bot.py"
     chmod 600 "$INSTALL_DIR/bot.py"
     step "Bot source is installed in ${INSTALL_DIR}/bot.py and syntax check passed."
 }
@@ -274,7 +278,7 @@ After=network-online.target snap.lxd.daemon.service
 [Service]
 User=root
 WorkingDirectory=${INSTALL_DIR}
-ExecStart=/root/venv/bin/python ${INSTALL_DIR}/bot.py
+ExecStart=${VENV_DIR}/bin/python ${INSTALL_DIR}/bot.py
 Restart=always
 RestartSec=5
 TimeoutStartSec=180
@@ -316,7 +320,7 @@ final_message() {
     echo -e "  ${CYN}Status:${NC}       systemctl status bot"
     echo -e "  ${CYN}Logs:${NC}         journalctl -u bot -f"
     echo -e "  ${CYN}Restart:${NC}      systemctl restart bot"
-    echo -e "  ${CYN}Python env:${NC}   /root/venv"
+    echo -e "  ${CYN}Python env:${NC}   ${VENV_DIR}"
     echo -e "  ${CYN}Install dir:${NC}  ${INSTALL_DIR}"
     echo -e "  ${CYN}Bot source:${NC}   ${INSTALL_DIR}/bot.py"
     echo -e "  ${CYN}README:${NC}       ${INSTALL_DIR}/README.md"
