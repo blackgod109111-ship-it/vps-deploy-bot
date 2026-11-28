@@ -1,100 +1,122 @@
 # TurtleNodes 9.0 — LXC Edition
 
-Made by **blackgod**
-Repo: https://github.com/blackgod/vps-deploy-bot
+**Made by blackgod**  
+**Repository:** https://github.com/blackgod109111-ship-it/vps-deploy-bot
 
-Fully automated Discord bot for managing LXC/LXD-based VPS containers — creation, resizing, suspension, port forwarding, multi-node support, and admin controls, all from Discord.
+TurtleNodes is a Discord bot for managing LXC/LXD VPS containers from Discord.
 
 ## Requirements
 
-- A fresh Ubuntu or Debian server (root access)
-- A Discord Bot Token ([Discord Developer Portal](https://discord.com/developers/applications))
-- Your Discord User ID (main admin)
-- `git` installed (`sudo apt install git -y` if missing)
+- A supported Ubuntu or Debian VPS
+- Root access (or a user with `sudo`)
+- A Discord application and bot token
+- Your Discord user ID (main administrator)
+- The Discord role ID for VPS users
+- Internet access from the VPS
 
-## Installation (from GitHub)
+> **Important:** Run this installer only on a VPS you administer. It installs system packages and configures LXD/LXC and a systemd service.
 
-Clone the repo and run the installer as root:
+## Installation from GitHub
+
+Run these commands on your VPS:
 
 ```bash
-git clone https://github.com/blackgod/vps-deploy-bot-v1.git
-cd vps-deploy-bot-v1
+apt update
+apt install -y git
+git clone https://github.com/blackgod109111-ship-it/vps-deploy-bot.git
+cd vps-deploy-bot
 chmod +x install.sh
 sudo ./install.sh
 ```
 
-Then follow the prompts:
-1. Choose your OS (Ubuntu / Debian) when prompted.
-2. Enter your **Discord Bot Token** and **Main Admin Discord ID** when asked.
+If you are already logged in as `root`, run `./install.sh` without `sudo`.
 
-> If you're not using GitHub, just place `bot.py` and `install.sh` in the same folder on your server and run `sudo ./install.sh` directly.
+## Installer prompts
 
-The script will:
-- First create `/root/vps-bot-by-blackgod/`
-- Copy `bot.py`, `README.md`, and `install.sh` into that directory
-- Install and initialize LXD/LXC
-- Install Python 3, pip, and required packages (`discord.py`, `requests`)
-- Store the bot's `.env` credentials in that directory with restricted permissions
-- Create and enable a `bot.service` systemd unit that runs `/root/vps-bot-by-blackgod/bot.py` 24/7 and restarts on failure or reboot
+The installer asks you to:
 
-## Managing the Bot
+1. Select your operating system (Ubuntu or Debian).
+2. Enter your Discord bot token.
+3. Enter your Discord administrator user ID.
+4. Enter the Discord role ID for VPS users.
+5. Enter the command prefix (for example, `!`).
 
-| Action | Command |
-|---|---|
-| Check status | `systemctl status bot` |
-| View live logs | `journalctl -u bot -f` |
-| Restart | `sudo systemctl restart bot` |
-| Stop | `sudo systemctl stop bot` |
-| Disable autostart | `sudo systemctl disable bot` |
+Keep your bot token private. Never post it in Discord, GitHub, screenshots, or support chats.
 
-## Configuration
+## Installation directory
 
-Environment variables are set directly in `/etc/systemd/system/bot.service`. After editing that file, apply changes with:
+The installer is intended to place the deployed bot files in:
 
-```bash
-sudo systemctl daemon-reload
-sudo systemctl restart bot
+```text
+/root/vps-bot-by-blackgod/
+├── bot.py
+├── README.md
+├── install.sh
+└── .env
 ```
 
-Key variables:
+The `.env` file contains private configuration. Do not share it or commit it to GitHub.
 
-| Variable | Description | Default |
-|---|---|---|
-| `DISCORD_TOKEN` | Your bot's token | — (required) |
-| `MAIN_ADMIN_ID` | Your Discord user ID. Supports **multiple IDs**, comma-separated (e.g. `id1,id2,id3`) | — (required) |
-| `BOT_NAME` | Display name used in embeds | `turtlenodes` |
-| `PREFIX` | Command prefix | `!` |
-| `VPS_USER_ROLE_ID` | Role ID granted to VPS owners | — |
-| `DEFAULT_STORAGE_POOL` | LXD storage pool name | `default` |
+## Service management
 
-## Admin Management
+After installation, manage the bot with:
 
-- `!admin-add @user` / `!admin-remove @user` — manage regular admins by mention (main admin only). Requires the user to be in the server.
-- `!add-admin <user_id>` / `!rm-admin <user_id>` — manage **main admins** by raw Discord ID (main admin only). Works even if the user isn't in the server yet. At least one main admin is always kept.
-- `!admin-list` — shows all main admins and regular admins.
+```bash
+# Check service status
+systemctl status bot
 
-Multiple main admins are stored in the database (seeded from `MAIN_ADMIN_ID`), so changes made with `!add-admin`/`!rm-admin` persist across restarts.
+# View live logs
+journalctl -u bot -f
 
-## Notes
+# Restart the bot
+systemctl restart bot
 
-- The bot runs as **root** because it directly manages LXC containers via `lxc`/`lxd` — keep the bot token and server access secured.
-- `vps.db` (SQLite) is created automatically in `/var/lib/rgnodes-vps/data` (or the configured data directory) on first run and stores nodes, VPS records, admins, and settings.
-- Run `!help` in Discord after the bot is online to see the full command list.
+# Stop the bot
+systemctl stop bot
 
+# Start the bot
+systemctl start bot
+```
 
-## TurtleNodes 9.0 branding
+## Updating
 
-- Bot name in embeds: `turtlenodes`
-- Developer: `blackgod`
-- Version: `9.0`
-- Embed thumbnail/icon and banner use the supplied TurtleNodes logo and banner.
-- Discord presence: **Do Not Disturb**, watching `turtlenodes` (no rotating VPS-statistics activity).
+Back up your configuration before updating. Do not overwrite your private `.env` file.
 
-## Owner
+```bash
+cd /root/vps-deploy-bot
+git pull
+```
 
-- Owner: **blackgod**
-- Developer: **blackgod**
+Follow the update instructions supplied with the current release. If the installer copied files into `/root/vps-bot-by-blackgod/`, make sure the deployed `bot.py` is updated there before restarting:
 
-## Self-service removal
+```bash
+systemctl restart bot
+systemctl status bot
+```
 
-Public self-service VPS deployment and invite-reward commands have been removed from the command interface. Administrator VPS-management tools remain available.
+## Troubleshooting
+
+View recent service logs:
+
+```bash
+journalctl -u bot -n 100 --no-pager
+```
+
+Check that the configuration file exists:
+
+```bash
+ls -l /root/vps-bot-by-blackgod/.env
+```
+
+If the service is not active, inspect the logs before rerunning the installer.
+
+## Security
+
+- Never share your Discord bot token or `.env` file.
+- Do not give untrusted users root access to your VPS.
+- Only run scripts from a repository and maintainer you trust.
+- Keep Ubuntu/Debian and installed packages updated.
+
+---
+
+**TurtleNodes 9.0 — Made by blackgod**
