@@ -69,9 +69,7 @@ cat <<'ART'
                  ╚██╗ ██╔╝██╔═══╝ ╚════██║
                   ╚████╔╝ ██║     ███████║
                    ╚═══╝  ╚═╝     ╚══════╝
-ART
- 
-ART
+ ART
     echo -e "${CYN}                 >>> VPS DISCORD BOT INSTALLER <<<${NC}"
     echo -e "${YEL}                         MADE BY BLACKGOD${NC}\n"
 }
