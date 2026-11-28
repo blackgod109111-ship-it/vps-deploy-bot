@@ -1,7 +1,7 @@
 # TurtleNodes 9.0 — LXC Edition
 
 Made by **blackgod**
-Repo: https://github.com/blackgod/vps-deploy-bot-v1.git
+Repo: https://github.com/blackgod/vps-deploy-bot
 
 Fully automated Discord bot for managing LXC/LXD-based VPS containers — creation, resizing, suspension, port forwarding, multi-node support, and admin controls, all from Discord.
 
