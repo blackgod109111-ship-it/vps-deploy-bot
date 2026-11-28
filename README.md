@@ -14,107 +14,90 @@ TurtleNodes is a Discord bot for managing LXC/LXD VPS containers from Discord.
 - The Discord role ID for VPS users
 - Internet access from the VPS
 
-> **Important:** Run this installer only on a VPS you administer. It installs system packages and configures LXD/LXC and a systemd service.
+> Run this installer only on a VPS you administer. It installs system packages, configures LXD/LXC, creates a Python virtual environment, and installs a systemd service.
 
-## Installation from GitHub
+## Install — one bot folder only
 
-Run these commands on your VPS:
+Run these commands on a fresh VPS. The repository is cloned directly into the final installation directory, so the installer does not create a second bot folder:
 
 ```bash
-git clone https://github.com/blackgod109111-ship-it/vps-deploy-bot.git
-cd vps-deploy-bot
+apt update
+apt install -y git
+git clone https://github.com/blackgod109111-ship-it/vps-deploy-bot.git /root/vps-bot-by-blackgod
+cd /root/vps-bot-by-blackgod
 chmod +x install.sh
-sudo ./install.sh
+./install.sh
 ```
 
-If you are already logged in as `root`, run `./install.sh` without `sudo`.
-
-## Installer prompts
+If you are not logged in as `root`, use `sudo` for the privileged commands and run `sudo ./install.sh`.
 
 The installer asks you to:
 
-1. Select your operating system (Ubuntu or Debian).
+1. Select Ubuntu or Debian.
 2. Enter your Discord bot token.
 3. Enter your Discord administrator user ID.
 4. Enter the Discord role ID for VPS users.
-5. Enter the command prefix (for example, `!`).
+5. Enter a command prefix (default: `1`).
 
 Keep your bot token private. Never post it in Discord, GitHub, screenshots, or support chats.
 
-## Installation directory
+## Single installation directory
 
-The installer is intended to place the deployed bot files in:
+All bot project files, private configuration, and the Python virtual environment are kept under one directory:
 
 ```text
 /root/vps-bot-by-blackgod/
 ├── bot.py
-├── README.md
 ├── install.sh
-└── .env
+├── README.md
+├── .env          # private credentials; mode 600
+└── .venv/        # Python virtual environment
 ```
 
-The `.env` file contains private configuration. Do not share it or commit it to GitHub.
+The installer expects to be run from `/root/vps-bot-by-blackgod`. It will stop with a clear message if it is launched from a differently named clone directory, rather than creating a second bot folder.
+
+The `.env` file stores `DISCORD_TOKEN`, `MAIN_ADMIN_ID`, `VPS_USER_ROLE_ID`, and `BOT_PREFIX`. Existing optional `.env` entries are preserved when the installer updates those prompted values. The `.env` file is not meant to be committed to GitHub.
 
 ## Service management
 
-After installation, manage the bot with:
-
 ```bash
-# Check service status
 systemctl status bot
-
-# View live logs
 journalctl -u bot -f
-
-# Restart the bot
 systemctl restart bot
-
-# Stop the bot
 systemctl stop bot
-
-# Start the bot
 systemctl start bot
 ```
 
+The systemd service runs `/root/vps-bot-by-blackgod/bot.py`, uses `/root/vps-bot-by-blackgod` as its working directory, and reads its environment from `/root/vps-bot-by-blackgod/.env`.
+
 ## Updating
 
-Back up your configuration before updating. Do not overwrite your private `.env` file.
+Update the source in the same project directory:
 
 ```bash
-cd /root/vps-deploy-bot
+cd /root/vps-bot-by-blackgod
 git pull
+chmod +x install.sh
+./install.sh
 ```
 
-Follow the update instructions supplied with the current release. If the installer copied files into `/root/vps-bot-by-blackgod/`, make sure the deployed `bot.py` is updated there before restarting:
-
-```bash
-systemctl restart bot
-systemctl status bot
-```
+The installer preserves the existing `.env` file and its optional settings, then restarts the bot service. Back up `.env` before making changes. Do not overwrite it with a public copy.
 
 ## Troubleshooting
 
-View recent service logs:
-
 ```bash
 journalctl -u bot -n 100 --no-pager
+systemctl status bot
+ls -la /root/vps-bot-by-blackgod
 ```
 
-Check that the configuration file exists:
+If the bot fails to start, inspect the service logs before reinstalling.
 
-```bash
-ls -l /root/vps-bot-by-blackgod/.env
-```
+## TurtleNodes 9.0 branding
 
-If the service is not active, inspect the logs before rerunning the installer.
-
-## Security
-
-- Never share your Discord bot token or `.env` file.
-- Do not give untrusted users root access to your VPS.
-- Only run scripts from a repository and maintainer you trust.
-- Keep Ubuntu/Debian and installed packages updated.
-
----
+- Bot name: `turtlenodes`
+- Developer / owner credit: `blackgod`
+- Version: `9.0`
+- Discord presence: Do Not Disturb, watching `turtlenodes`
 
 **TurtleNodes 9.0 — Made by blackgod**
