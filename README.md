@@ -21,8 +21,6 @@ TurtleNodes is a Discord bot for managing LXC/LXD VPS containers from Discord.
 Run these commands on your VPS:
 
 ```bash
-apt update
-apt install -y git
 git clone https://github.com/blackgod109111-ship-it/vps-deploy-bot.git
 cd vps-deploy-bot
 chmod +x install.sh
